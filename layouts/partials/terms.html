@@ -11,13 +11,9 @@ For a given taxonomy, renders a list of terms assigned to the page.
 {{- $taxonomy := .taxonomy }}
 
 {{- with $page.GetTerms $taxonomy }}
-  {{- $label := (index . 0).Parent.LinkTitle }}
-  <div class="{{ $label }}">
-    <div>{{ $label }}:</div>
-    <ul>
-      {{- range . }}
-        <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
-      {{- end }}
-    </ul>
+  <div class="post-tags tag-chips">
+    {{- range . }}
+      <a class="tag-chip" href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>
+    {{- end }}
   </div>
 {{- end }}

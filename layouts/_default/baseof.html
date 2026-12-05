@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="{{ or site.Language.LanguageCode }}" dir="{{ or site.Language.LanguageDirection `ltr` }}">
+{{- $hasToc := and .IsPage (eq .Section "posts") (in .TableOfContents "<li>") }}
 
 <head>
   {{ partial "head.html" . }}
   {{ if .Param "math" }}
   {{ partialCached "math.html" . }}
   {{ end }}
+  {{- if $hasToc }}
   {{- with resources.Get "css/post.css" }}
   {{- if eq hugo.Environment "development" }}
   <link rel="stylesheet" href="{{ .RelPermalink }}">
@@ -15,52 +17,44 @@
   {{- end }}
   {{- end }}
   {{- end }}
+  {{- end }}
 </head>
 
-<body>
+<body{{ if $hasToc }} class="has-toc"{{ end }}>
   <header>
     {{ partial "header.html" . }}
   </header>
+  {{- if $hasToc }}
   <div class="main-aside-container">
     <div class="col">
       <main>
         {{ block "main" . }}{{ end }}
       </main>
     </div>
-    {{ if .IsPage }}
-    <aside>
+    <aside aria-label="Table of contents">
       <div class="sticky">
         <div class="outline">
-        <span class="subtitle">On this page</span>
-        {{ .TableOfContents }}
+          <span class="subtitle">On this page</span>
+          {{ .TableOfContents }}
         </div>
       </div>
     </aside>
-    {{ end }}
   </div>
+  {{- else }}
+  <main>
+    {{ block "main" . }}{{ end }}
+  </main>
+  {{- end }}
   <footer>
     {{ partial "footer.html" . }}
   </footer>
-  {{ if .IsPage }}
-  <style>
-    @media (min-width: 720px) {
-      body {
-        /* width: calc(480px + 200px + 2rem); */
-        width: 720px;
-      }
-      aside {
-        display: block;
-      }
-    }
-  </style>
+  {{ if .Store.Get "hasMermaid" }}
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs';
+    const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+    mermaid.initialize({ startOnLoad: true, theme });
+  </script>
   {{ end }}
 </body>
-
-{{ if .Store.Get "hasMermaid" }}
-<script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({startOnLoad: true});
-</script>
-{{ end }}
 
 </html>

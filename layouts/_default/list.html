@@ -1,0 +1,11 @@
+{{ define "main" }}
+<h1 class="pageTitle">{{ .Title }}</h1>
+{{ .Content }}
+{{- with .Pages }}
+<ul class="post-list">
+  {{- range . }}
+  {{ partial "post-card.html" . }}
+  {{- end }}
+</ul>
+{{- end }}
+{{ end }}

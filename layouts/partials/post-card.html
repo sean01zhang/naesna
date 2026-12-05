@@ -1,0 +1,20 @@
+<li class="post-card">
+  <a class="post-title" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+  {{- if ne .Summary "" }}
+  <div class="post-summary">
+    {{ .Summary }}
+  </div>
+  <div class="post-metadata">
+    <span class="post-meta-info">
+      {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time> | {{ end }}{{ .WordCount }} words
+    </span>
+    {{- with .GetTerms "tags" }}
+    <div class="tag-chips">
+      {{- range . }}
+      <a class="tag-chip" href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+  {{- end }}
+</li>
