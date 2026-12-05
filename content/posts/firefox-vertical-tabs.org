@@ -1,4 +1,5 @@
 #+title: Firefox Vertical Tabs
+#+date: 2024-10-19T16:38:57-04:00
 #+OPTIONS: toc:nil num:3 H:4 ^:nil pri:t
 
 #+begin_quote

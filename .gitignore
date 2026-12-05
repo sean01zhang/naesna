@@ -5,3 +5,7 @@ public/
 
 # Ignore temporary obsidian files
 .obsidian/workspace*
+
+# Hugo build lock
+.hugo_build.lock
+
