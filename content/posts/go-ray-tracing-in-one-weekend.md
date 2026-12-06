@@ -6,7 +6,7 @@ tags = ["golang"]
 math = true
 +++
 
-Yeah, so I've done this [before](archive/in-one-weekend), but in C++. I did this almost two years ago, but I would like to see how easy it would be to do it in go.
+Yeah, so I've done this before, but in C++. I did this almost two years ago, but I would like to see how easy it would be to do it in go.
 
 I will also try to do this from memory only -- so let's see how well this goes!
 

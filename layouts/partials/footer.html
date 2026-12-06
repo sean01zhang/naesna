@@ -1,2 +1,36 @@
 <hr>
-<p>Copyright {{ now.Year }}. All rights reserved.</p>
+<div class="footer-row">
+  <p>Copyright {{ now.Year }}. All rights reserved.</p>
+  <button id="theme-toggle" type="button" aria-label="Toggle color theme">Theme</button>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function currentTheme() {
+      var explicit = document.documentElement.dataset.theme;
+      if (explicit === 'light' || explicit === 'dark') return explicit;
+      return mq.matches ? 'dark' : 'light';
+    }
+
+    function updateButton() {
+      var isDark = currentTheme() === 'dark';
+      btn.textContent = isDark ? '☀ Light' : '☾ Dark';
+      btn.setAttribute('aria-pressed', String(isDark));
+    }
+
+    btn.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      updateButton();
+    });
+
+    if (mq.addEventListener) {
+      mq.addEventListener('change', updateButton);
+    }
+    updateButton();
+  })();
+</script>

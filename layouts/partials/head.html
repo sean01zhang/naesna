@@ -21,4 +21,21 @@
 {{- with .OutputFormats.Get "rss" }}
 {{ printf `<link rel=%q type=%q href=%q title=%q>` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
 {{- end }}
-{{ partialCached "head/css.html" . }}
+{{- $styles := slice (resources.Get "css/normalize.css") (resources.Get "css/main.css") | resources.Concat "css/bundle.css" }}
+{{- if eq hugo.Environment "development" }}
+<link rel="stylesheet" href="{{ $styles.RelPermalink }}">
+{{- else }}
+{{- with $styles | minify | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
+{{- end }}
+{{- end }}
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+      }
+    } catch (e) {}
+  })();
+</script>

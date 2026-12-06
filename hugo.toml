@@ -1,7 +1,6 @@
 baseURL = 'https://naesna.es/'
-languageCode = 'en-us'
-title = "sean zhang"
-ignoreFiles = ['\.ppm$']
+locale = 'en-us'
+title = "Sean Zhang"
 
 [[menus.main]]
 name = 'Home'

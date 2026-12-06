@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ or site.Language.LanguageCode }}" dir="{{ or site.Language.LanguageDirection `ltr` }}">
+<html lang="{{ or site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}">
 {{- $hasToc := and .IsPage (eq .Section "posts") (in .TableOfContents "<li>") }}
 
 <head>
@@ -7,17 +7,6 @@
   {{ if .Param "math" }}
   {{ partialCached "math.html" . }}
   {{ end }}
-  {{- if $hasToc }}
-  {{- with resources.Get "css/post.css" }}
-  {{- if eq hugo.Environment "development" }}
-  <link rel="stylesheet" href="{{ .RelPermalink }}">
-  {{- else }}
-  {{- with . | minify | fingerprint }}
-  <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
-  {{- end }}
-  {{- end }}
-  {{- end }}
-  {{- end }}
 </head>
 
 <body{{ if $hasToc }} class="has-toc"{{ end }}>
@@ -51,7 +40,9 @@
   {{ if .Store.Get "hasMermaid" }}
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs';
-    const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+    const explicitTheme = document.documentElement.dataset.theme;
+    const isDark = explicitTheme ? explicitTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = isDark ? 'dark' : 'default';
     mermaid.initialize({ startOnLoad: true, theme });
   </script>
   {{ end }}
