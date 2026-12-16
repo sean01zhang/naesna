@@ -1,0 +1,16 @@
+{{- /* Breadcrumb trail for single pages.
+   .Ancestors is ordered nearest-first, so reverse it to read root-first
+   (Home › Posts › ... › section). The site home ancestor is labelled
+   "Home" rather than the site title to avoid redundancy with the header.
+   The current page is not included. Renders nothing when there are no
+   ancestors. */ -}}
+{{- $ancestors := .Ancestors.Reverse }}
+{{- if $ancestors }}
+<nav aria-label="Breadcrumb" data-pagefind-ignore>
+  <ol class="breadcrumbs">
+    {{- range $ancestors }}
+    <li><a href="{{ .RelPermalink }}">{{ if .IsHome }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
+    {{- end }}
+  </ol>
+</nav>
+{{- end }}

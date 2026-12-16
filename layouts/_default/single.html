@@ -1,9 +1,39 @@
 {{ define "main" }}
-  <h1>{{ .Title }}</h1>
-
-  {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
-  {{ $dateHuman := .Date | time.Format ":date_long" }}
-  <time datetime="{{ $dateMachine }}">{{ $dateHuman }}</time>
-  {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
-  {{ partial "h-tag.html" .Content }}
+  <article class="post" data-pagefind-body>
+    <header class="post-header">
+      {{ partial "breadcrumbs.html" . }}
+      <h1>{{ .Title }}</h1>
+      <div class="post-meta" data-pagefind-ignore>
+        {{- if not .Date.IsZero }}
+        <span class="post-meta-item">
+          Published
+          <time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date | time.Format ":date_long" }}</time>
+        </span>
+        {{- end }}
+        {{- if and (not .Lastmod.IsZero) (ne (.Lastmod.Format "2006-01-02") (.Date.Format "2006-01-02")) }}
+        <span class="post-meta-item">
+          Updated
+          <time datetime="{{ .Lastmod.Format "2006-01-02T15:04:05-07:00" }}">{{ .Lastmod | time.Format ":date_long" }}</time>
+        </span>
+        {{- end }}
+        {{- with .ReadingTime }}
+        <span class="post-meta-item">{{ . }} min read</span>
+        {{- end }}
+        {{- with .WordCount }}
+        <span class="post-meta-item">{{ . }} words</span>
+        {{- end }}
+        {{- if .Draft }}
+        <span class="post-meta-item"><span class="draft-badge">Draft</span></span>
+        {{- end }}
+      </div>
+      {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
+    </header>
+    {{- if and .IsPage (eq .Section "posts") (in .TableOfContents "<li>") }}
+    <details class="toc-mobile" data-pagefind-ignore>
+      <summary>On this page</summary>
+      {{ .TableOfContents | replaceRE `id="TableOfContents"` "" | safeHTML }}
+    </details>
+    {{- end }}
+    {{ partial "h-tag.html" .Content }}
+  </article>
 {{ end }}

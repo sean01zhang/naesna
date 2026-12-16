@@ -25,6 +25,11 @@ weight = 30
 [params]
   math = false
 
+# Use each file's last git commit date for .Lastmod (shown as "Updated" on posts).
+enableGitInfo = true
+
 [markup]
   [markup.highlight]
-    style = 'monokai'
+    # Emit CSS classes instead of inline styles so code blocks can be themed
+    # per light/dark mode. Colors are defined in assets/css/main.css (.chroma rules).
+    noClasses = false

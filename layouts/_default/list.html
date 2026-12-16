@@ -2,7 +2,7 @@
 <h1 class="pageTitle">{{ .Title }}</h1>
 {{ .Content }}
 {{- with .Pages }}
-<ul class="post-list">
+<ul class="post-list" data-pagefind-ignore>
   {{- range . }}
   {{ partial "post-card.html" . }}
   {{- end }}

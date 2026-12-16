@@ -21,12 +21,28 @@
 {{- with .OutputFormats.Get "rss" }}
 {{ printf `<link rel=%q type=%q href=%q title=%q>` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
 {{- end }}
-{{- $styles := slice (resources.Get "css/normalize.css") (resources.Get "css/main.css") | resources.Concat "css/bundle.css" }}
+{{- $styles := slice (resources.Get "css/normalize.css") (resources.Get "css/main.css") (resources.Get "css/transitions.css") | resources.Concat "css/bundle.css" }}
 {{- if eq hugo.Environment "development" }}
 <link rel="stylesheet" href="{{ $styles.RelPermalink }}">
 {{- else }}
 {{- with $styles | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
+{{- end }}
+{{- end }}
+{{- $js := resources.Get "js/main.js" }}
+{{- if eq hugo.Environment "development" }}
+<script defer src="{{ $js.RelPermalink }}"></script>
+{{- else }}
+{{- with $js | minify | fingerprint }}
+<script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
+{{- end }}
+{{- end }}
+{{- $transitionsJs := resources.Get "js/transitions.js" }}
+{{- if eq hugo.Environment "development" }}
+<script defer src="{{ $transitionsJs.RelPermalink }}"></script>
+{{- else }}
+{{- with $transitionsJs | minify | fingerprint }}
+<script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
 {{- end }}
 {{- end }}
 <script>
@@ -35,6 +51,33 @@
       var t = localStorage.getItem('theme');
       if (t === 'light' || t === 'dark') {
         document.documentElement.dataset.theme = t;
+      }
+    } catch (e) {}
+    try {
+      var raw = sessionStorage.getItem('nav-transition');
+      if (raw) {
+        sessionStorage.removeItem('nav-transition');
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) {
+          var nav = JSON.parse(raw);
+          if (nav && typeof nav.ts === 'number' && (Date.now() - nav.ts) < 2500) {
+            var cur = (window.location.pathname || '/').replace(/\/+/g, '/').replace(/\/$/, '') || '/';
+            var tgt = nav.targetPath ? String(nav.targetPath).replace(/\/+/g, '/').replace(/\/$/, '') || '/' : cur;
+            if (cur === tgt) {
+              var mode = nav.type === 'home-to-post'
+                ? 'swipe-expand'
+                : nav.type === 'list-to-post'
+                  ? 'expand'
+                  : (nav.dir === 'left' ? 'swipe-left' : 'swipe-right');
+              document.documentElement.dataset.navTransition = mode;
+              window.__navTransition = nav;
+              window.__navTransitionTimer = setTimeout(function () {
+                delete document.documentElement.dataset.navTransition;
+                delete document.documentElement.dataset.navTransitionReady;
+              }, 800);
+            }
+          }
+        }
       }
     } catch (e) {}
   })();

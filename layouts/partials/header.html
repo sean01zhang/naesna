@@ -1,2 +1,6 @@
-<span class="siteTitle">{{ site.Title }}</span>
-{{ partial "menu.html" (dict "menuID" "main" "page" .) }}
+<a class="siteTitle" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+<div class="header-nav-row">
+  {{ partial "menu.html" (dict "menuID" "main" "page" .) }}
+  <button id="search-toggle" type="button" aria-label="Search site" aria-expanded="false" aria-controls="search-panel" aria-haspopup="dialog"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="M10.4 10.4 14 14"/></svg><span>Search</span></button>
+</div>
+

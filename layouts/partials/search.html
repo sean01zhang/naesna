@@ -1,0 +1,320 @@
+{{- /*
+Lazy-loaded Pagefind search overlay and controller. Rendered as a modal <dialog>
+so opening search floats cleanly over the page without shifting layout.
+`/pagefind/pagefind.js` is imported only when the user opens search (zero extra
+requests or render-blocking assets on normal page loads). Under `hugo server`
+where `/pagefind/` 404s, it degrades gracefully with a quiet inline note.
+*/}}
+<dialog id="search-panel" class="search-panel" aria-label="Site search">
+  <div class="search-dialog-body" role="search" aria-label="Site search">
+    <div class="search-input-row">
+      <input id="search-input" type="search" placeholder="Search posts…" autocomplete="off" spellcheck="false" aria-label="Search posts">
+      <button id="search-close" type="button" aria-label="Close search">esc</button>
+    </div>
+    <p id="search-status" class="search-status" aria-live="polite" hidden></p>
+    <ol id="search-results" class="search-results" hidden></ol>
+    <button id="search-more" class="search-more" type="button" hidden></button>
+  </div>
+</dialog>
+<script>
+  (function () {
+    function initSearch() {
+    var openBtn = document.getElementById('search-toggle');
+    var panel = document.getElementById('search-panel');
+    var input = document.getElementById('search-input');
+    var closeBtn = document.getElementById('search-close');
+    var statusEl = document.getElementById('search-status');
+    var resultsEl = document.getElementById('search-results');
+    var moreBtn = document.getElementById('search-more');
+    if (!openBtn || !panel || !input || !statusEl || !resultsEl) return;
+
+    var PAGEFIND_URL = '{{ "pagefind/pagefind.js" | relURL }}';
+    var PAGE_SIZE = 8;
+
+    var pagefind = null;
+    var loadPromise = null;
+    var unavailable = false;
+    var debounceTimer = null;
+    var searchSeq = 0;
+    var activeResults = [];
+    var renderedCount = 0;
+    var loadingMore = false;
+
+    function isOpen() {
+      return panel.open;
+    }
+
+    function setStatus(message) {
+      if (!message) {
+        statusEl.textContent = '';
+        statusEl.hidden = true;
+      } else {
+        statusEl.textContent = message;
+        statusEl.hidden = false;
+      }
+    }
+
+    function clearResults() {
+      activeResults = [];
+      renderedCount = 0;
+      loadingMore = false;
+      resultsEl.textContent = '';
+      resultsEl.hidden = true;
+      if (moreBtn) {
+        moreBtn.hidden = true;
+        moreBtn.disabled = false;
+      }
+    }
+
+    function ensurePagefind() {
+      if (pagefind) return Promise.resolve(pagefind);
+      if (unavailable) return Promise.resolve(null);
+      if (loadPromise) return loadPromise;
+
+      loadPromise = import(PAGEFIND_URL)
+        .then(function (mod) {
+          pagefind = mod;
+          if (typeof pagefind.init === 'function') {
+            return pagefind.init().then(function () {
+              return pagefind;
+            });
+          }
+          return pagefind;
+        })
+        .catch(function () {
+          unavailable = true;
+          loadPromise = null;
+          if (isOpen()) {
+            setStatus('Search index is unavailable in local dev (built on deploy).');
+          }
+          return null;
+        });
+
+      return loadPromise;
+    }
+
+    function renderBatch(seq) {
+      if (loadingMore) return Promise.resolve();
+      var slice = activeResults.slice(renderedCount, renderedCount + PAGE_SIZE);
+      if (slice.length === 0) return Promise.resolve();
+
+      loadingMore = true;
+      if (moreBtn) moreBtn.disabled = true;
+
+      return Promise.all(
+        slice.map(function (item) {
+          return item.data();
+        })
+      ).then(function (entries) {
+        if (seq !== searchSeq) return;
+        loadingMore = false;
+
+        var frag = document.createDocumentFragment();
+        entries.forEach(function (data) {
+          var li = document.createElement('li');
+          li.className = 'search-result';
+
+          var link = document.createElement('a');
+          link.className = 'search-result-title';
+          link.href = data.url;
+          link.textContent = (data.meta && data.meta.title) || data.url;
+          li.appendChild(link);
+
+          if (data.excerpt) {
+            var excerpt = document.createElement('p');
+            excerpt.className = 'search-result-excerpt';
+            excerpt.innerHTML = data.excerpt;
+            li.appendChild(excerpt);
+          }
+
+          frag.appendChild(li);
+        });
+
+        resultsEl.appendChild(frag);
+        resultsEl.hidden = false;
+        renderedCount += entries.length;
+
+        if (moreBtn) {
+          moreBtn.disabled = false;
+          var remaining = activeResults.length - renderedCount;
+          if (remaining > 0) {
+            moreBtn.textContent = 'Show more (' + remaining + ' remaining)';
+            moreBtn.hidden = false;
+          } else {
+            moreBtn.hidden = true;
+          }
+        }
+      }).catch(function () {
+        if (seq !== searchSeq) return;
+        loadingMore = false;
+        if (moreBtn) moreBtn.disabled = false;
+        setStatus('Unable to load search results.');
+      });
+    }
+
+    function runSearch(rawQuery) {
+      var query = rawQuery.trim();
+      var seq = ++searchSeq;
+
+      if (!query) {
+        clearResults();
+        if (unavailable) {
+          setStatus('Search index is unavailable in local dev (built on deploy).');
+        } else {
+          setStatus('');
+        }
+        return;
+      }
+
+      if (unavailable) {
+        clearResults();
+        setStatus('Search index is unavailable in local dev (built on deploy).');
+        return;
+      }
+
+      setStatus('Searching…');
+
+      ensurePagefind().then(function (pf) {
+        if (seq !== searchSeq) return;
+        if (!pf) {
+          clearResults();
+          return;
+        }
+
+        return pf.search(query).then(function (response) {
+          if (seq !== searchSeq) return;
+          clearResults();
+
+          var total = response && response.results ? response.results.length : 0;
+          if (total === 0) {
+            setStatus('No matches for "' + query + '".');
+            return;
+          }
+
+          setStatus(total === 1 ? '1 result' : total + ' results');
+          activeResults = response.results;
+          return renderBatch(seq);
+        });
+      }).catch(function () {
+        if (seq !== searchSeq) return;
+        clearResults();
+        setStatus('Search failed. Please try again.');
+      });
+    }
+
+    function openSearch() {
+      if (!panel.open) {
+        panel.showModal();
+      }
+      openBtn.setAttribute('aria-expanded', 'true');
+      input.focus();
+      if (input.value) {
+        input.select();
+      }
+      if (unavailable) {
+        setStatus('Search index is unavailable in local dev (built on deploy).');
+      } else {
+        ensurePagefind().then(function (pf) {
+          if (pf && isOpen() && input.value.trim() && resultsEl.hidden) {
+            runSearch(input.value);
+          }
+        });
+      }
+    }
+
+    function closeSearch(restoreFocus) {
+      if (!isOpen()) return;
+      panel.close();
+      openBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) {
+        openBtn.focus();
+      }
+    }
+
+    function isEditableTarget(el) {
+      if (!el) return false;
+      var tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      return Boolean(el.isContentEditable);
+    }
+
+    panel.addEventListener('close', function () {
+      openBtn.setAttribute('aria-expanded', 'false');
+    });
+
+    panel.addEventListener('click', function (event) {
+      if (event.target === panel) {
+        closeSearch(false);
+      }
+    });
+
+    openBtn.addEventListener('click', function () {
+      if (isOpen()) {
+        closeSearch(false);
+      } else {
+        openSearch();
+      }
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        closeSearch(true);
+      });
+    }
+
+    if (moreBtn) {
+      moreBtn.addEventListener('click', function () {
+        renderBatch(searchSeq);
+      });
+    }
+
+    input.addEventListener('input', function () {
+      clearTimeout(debounceTimer);
+      var value = input.value;
+      if (!value.trim()) {
+        runSearch('');
+        return;
+      }
+      debounceTimer = setTimeout(function () {
+        runSearch(value);
+      }, 150);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault();
+        closeSearch(true);
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (isOpen()) {
+          closeSearch(true);
+        } else {
+          openSearch();
+        }
+        return;
+      }
+
+      if (
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !isOpen() &&
+        !isEditableTarget(event.target)
+      ) {
+        event.preventDefault();
+        openSearch();
+      }
+    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initSearch);
+    } else {
+      initSearch();
+    }
+  })();
+</script>

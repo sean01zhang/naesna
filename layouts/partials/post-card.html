@@ -1,14 +1,28 @@
 <li class="post-card">
   <a class="post-title" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
-  {{- if ne .Summary "" }}
+  {{- with .Summary }}
   <div class="post-summary">
-    {{ .Summary }}
+    {{ . }}
   </div>
+  {{- end }}
+  {{- $hasMeta := or (not .Date.IsZero) .ReadingTime .WordCount }}
+  {{- $tags := .GetTerms "tags" }}
+  {{- if or $hasMeta $tags }}
   <div class="post-metadata">
+    {{- if $hasMeta }}
     <span class="post-meta-info">
-      {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time> | {{ end }}{{ .WordCount }} words
+      {{- if not .Date.IsZero }}
+      <span class="post-meta-item"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time></span>
+      {{- end }}
+      {{- with .ReadingTime }}
+      <span class="post-meta-item">{{ . }} min read</span>
+      {{- end }}
+      {{- with .WordCount }}
+      <span class="post-meta-item">{{ . }} words</span>
+      {{- end }}
     </span>
-    {{- with .GetTerms "tags" }}
+    {{- end }}
+    {{- with $tags }}
     <div class="tag-chips">
       {{- range . }}
       <a class="tag-chip" href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>

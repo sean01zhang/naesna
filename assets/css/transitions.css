@@ -1,0 +1,273 @@
+/* Spatially-aware page navigation transitions.
+ * Driven by data-nav-transition set synchronously in head.html before first paint,
+ * with origin/offset computed in assets/js/transitions.js and cleaned up on animationend.
+ */
+
+html[data-nav-transition],
+html[data-nav-exit] {
+  overflow-x: clip;
+}
+
+/* Pre-paint hide for expand variants until transitions.js measures target offset. */
+html[data-nav-transition="expand"] main,
+html[data-nav-transition="swipe-expand"] main {
+  opacity: 0;
+}
+
+/* Immediate swipe animations (no layout measurement needed). */
+html[data-nav-transition="swipe-right"] main {
+  animation: nav-swipe-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+html[data-nav-transition="swipe-left"] main {
+  animation: nav-swipe-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Expand from clicked card frame (list-to-post, iOS app launch feel). */
+html[data-nav-transition="expand"][data-nav-transition-ready="true"] main {
+  transform-origin: var(--nav-origin-x, 50%) var(--nav-origin-y, 200px);
+  animation: nav-expand 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform, opacity, clip-path;
+}
+
+/* Combined directional swipe + iOS card expand from clicked card (home-to-post). */
+html[data-nav-transition="swipe-expand"][data-nav-transition-ready="true"] main {
+  transform-origin: var(--nav-origin-x, 50%) var(--nav-origin-y, 200px);
+  animation: nav-swipe-expand 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform, opacity, clip-path;
+}
+
+/* Subtle opacity fade for desktop TOC sidebar without touching transform (preserves position: sticky). */
+html[data-nav-transition] aside {
+  animation: nav-aside-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Delay TOC fade-in slightly on post launch so it lands cleanly after the card zoom. */
+html[data-nav-transition="expand"] aside,
+html[data-nav-transition="swipe-expand"] aside {
+  opacity: 0;
+}
+
+html[data-nav-transition="expand"][data-nav-transition-ready="true"] aside,
+html[data-nav-transition="swipe-expand"][data-nav-transition-ready="true"] aside {
+  animation: nav-aside-fade 180ms cubic-bezier(0.32, 0.72, 0, 1) 110ms both;
+}
+
+/* Reverse exit animations when leaving a post page (snappy iOS app dismiss feel). */
+html[data-nav-exit="expand"] main {
+  transform-origin: var(--nav-origin-x, 50%) var(--nav-origin-y, 200px);
+  animation: nav-exit-expand 190ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform, opacity, clip-path;
+}
+
+html[data-nav-exit="swipe-expand"] main {
+  transform-origin: var(--nav-origin-x, 50%) var(--nav-origin-y, 200px);
+  animation: nav-exit-swipe-expand 190ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform, opacity, clip-path;
+}
+
+html[data-nav-exit="swipe-right"] main {
+  animation: nav-exit-swipe-right 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
+}
+
+html[data-nav-exit="swipe-left"] main {
+  animation: nav-exit-swipe-left 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
+}
+
+html[data-nav-exit] aside {
+  animation: nav-aside-fade-out 90ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes nav-swipe-right {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nav-swipe-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nav-expand {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--nav-dx, 0px), var(--nav-dy, 60px), 0)
+      scale(var(--nav-scale, 0.76));
+    clip-path: inset(
+      var(--nav-clip-top, 12%)
+      var(--nav-clip-right, 6%)
+      var(--nav-clip-bottom, 12%)
+      var(--nav-clip-left, 6%)
+      round 8px
+    );
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(
+      var(--nav-clip-open-top, 0px)
+      0px
+      var(--nav-clip-open-bottom, 0px)
+      0px
+      round 0px
+    );
+  }
+}
+
+@keyframes nav-swipe-expand {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--nav-dx, 40px), var(--nav-dy, 60px), 0)
+      scale(var(--nav-scale, 0.76));
+    clip-path: inset(
+      var(--nav-clip-top, 12%)
+      var(--nav-clip-right, 6%)
+      var(--nav-clip-bottom, 12%)
+      var(--nav-clip-left, 6%)
+      round 8px
+    );
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(
+      var(--nav-clip-open-top, 0px)
+      0px
+      var(--nav-clip-open-bottom, 0px)
+      0px
+      round 0px
+    );
+  }
+}
+
+@keyframes nav-aside-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nav-exit-expand {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(
+      var(--nav-clip-open-top, 0px)
+      0px
+      var(--nav-clip-open-bottom, 0px)
+      0px
+      round 0px
+    );
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--nav-dx, 0px), var(--nav-dy, 60px), 0)
+      scale(var(--nav-scale, 0.76));
+    clip-path: inset(
+      var(--nav-clip-top, 12%)
+      var(--nav-clip-right, 6%)
+      var(--nav-clip-bottom, 12%)
+      var(--nav-clip-left, 6%)
+      round 8px
+    );
+  }
+}
+
+@keyframes nav-exit-swipe-expand {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(
+      var(--nav-clip-open-top, 0px)
+      0px
+      var(--nav-clip-open-bottom, 0px)
+      0px
+      round 0px
+    );
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--nav-dx, 40px), var(--nav-dy, 60px), 0)
+      scale(var(--nav-scale, 0.76));
+    clip-path: inset(
+      var(--nav-clip-top, 12%)
+      var(--nav-clip-right, 6%)
+      var(--nav-clip-bottom, 12%)
+      var(--nav-clip-left, 6%)
+      round 8px
+    );
+  }
+}
+
+@keyframes nav-exit-swipe-right {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+@keyframes nav-exit-swipe-left {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+}
+
+@keyframes nav-aside-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav-transition] main,
+  html[data-nav-transition] aside,
+  html[data-nav-exit] main,
+  html[data-nav-exit] aside {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
